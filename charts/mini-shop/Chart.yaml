@@ -1,0 +1,6 @@
+apiVersion: v2
+name: mini-shop
+description: Mini eCommerce para un curso local de Kubernetes con .NET, SQL Server y Blazor.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

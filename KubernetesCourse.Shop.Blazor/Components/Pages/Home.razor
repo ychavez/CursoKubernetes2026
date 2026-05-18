@@ -1,0 +1,224 @@
+@page "/"
+@rendermode InteractiveServer
+@inject ShopApiClient ApiClient
+
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Productos</PageTitle>
+
+<section class="shop-page">
+    <div class="page-heading">
+        <div>
+            <h1>Mini Shop</h1>
+            <p>Productos disponibles para el laboratorio.</p>
+        </div>
+        <button class="btn btn-outline-secondary" type="button" @onclick="LoadProductsAsync" disabled="@isLoading">
+            Actualizar
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="alert alert-success" role="alert">@successMessage</div>
+    }
+
+    @if (isLoading)
+    {
+        <p>Cargando productos...</p>
+    }
+    else
+    {
+        <div class="shop-grid">
+            <section class="panel">
+                <h2>Productos</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Precio</th>
+                                <th>Stock</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var product in products)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@product.Name</strong>
+                                        <span>@product.Description</span>
+                                    </td>
+                                    <td>@product.Price.ToString("C2")</td>
+                                    <td>@product.Stock</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>Crear orden</h2>
+                <EditForm Model="orderForm" OnValidSubmit="CreateOrderAsync">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label" for="customerName">Cliente</label>
+                        <InputText id="customerName" class="form-control" @bind-Value="orderForm.CustomerName" />
+                        <ValidationMessage For="() => orderForm.CustomerName" />
+                    </div>
+
+                    @foreach (var item in orderForm.Items)
+                    {
+                        <div class="order-item-row">
+                            <div>
+                                <label class="form-label">Producto</label>
+                                <InputSelect class="form-select" @bind-Value="item.ProductId">
+                                    <option value="@Guid.Empty">Seleccionar</option>
+                                    @foreach (var product in products)
+                                    {
+                                        <option value="@product.Id">@product.Name</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div>
+                                <label class="form-label">Cantidad</label>
+                                <InputNumber class="form-control" @bind-Value="item.Quantity" min="1" />
+                            </div>
+                            <button class="btn btn-outline-danger" type="button" @onclick="() => RemoveItem(item)" disabled="@(orderForm.Items.Count == 1)">
+                                Quitar
+                            </button>
+                        </div>
+                    }
+
+                    <div class="actions">
+                        <button class="btn btn-outline-secondary" type="button" @onclick="AddItem">
+                            Agregar producto
+                        </button>
+                        <button class="btn btn-primary" type="submit" disabled="@isSaving">
+                            Crear orden
+                        </button>
+                    </div>
+                </EditForm>
+            </section>
+        </div>
+    }
+
+    @if (createdOrder is not null)
+    {
+        <section class="panel created-order">
+            <h2>Orden creada</h2>
+            <p><strong>@createdOrder.CustomerName</strong> - @createdOrder.Total.ToString("C2")</p>
+            <ul>
+                @foreach (var item in createdOrder.Items)
+                {
+                    <li>@item.Quantity x @item.ProductName (@item.Subtotal.ToString("C2"))</li>
+                }
+            </ul>
+        </section>
+    }
+</section>
+
+@code {
+    private readonly OrderFormModel orderForm = new();
+    private List<ProductModel> products = [];
+    private OrderModel? createdOrder;
+    private string? errorMessage;
+    private string? successMessage;
+    private bool isLoading;
+    private bool isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductsAsync();
+        AddItem();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            products = (await ApiClient.GetProductsAsync()).ToList();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudieron cargar productos: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void AddItem()
+    {
+        orderForm.Items.Add(new OrderItemFormModel());
+    }
+
+    private void RemoveItem(OrderItemFormModel item)
+    {
+        orderForm.Items.Remove(item);
+    }
+
+    private async Task CreateOrderAsync()
+    {
+        errorMessage = null;
+        successMessage = null;
+        createdOrder = null;
+
+        var selectedItems = orderForm.Items
+            .Where(item => item.ProductId != Guid.Empty && item.Quantity > 0)
+            .Select(item => new CreateOrderItemRequest(item.ProductId, item.Quantity))
+            .ToList();
+
+        if (selectedItems.Count == 0)
+        {
+            errorMessage = "Selecciona al menos un producto con cantidad mayor a cero.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            var request = new CreateOrderRequest(orderForm.CustomerName.Trim(), selectedItems);
+            createdOrder = await ApiClient.CreateOrderAsync(request);
+            successMessage = "Orden creada correctamente.";
+
+            orderForm.CustomerName = string.Empty;
+            orderForm.Items.Clear();
+            AddItem();
+
+            await LoadProductsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private sealed class OrderFormModel
+    {
+        [Required(ErrorMessage = "El nombre del cliente es requerido.")]
+        public string CustomerName { get; set; } = string.Empty;
+        public List<OrderItemFormModel> Items { get; } = [];
+    }
+
+    private sealed class OrderItemFormModel
+    {
+        public Guid ProductId { get; set; }
+        public int Quantity { get; set; } = 1;
+    }
+}

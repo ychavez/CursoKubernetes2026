@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mini-shop.fullname" . }}-blazor
+  labels:
+    {{- include "mini-shop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: blazor
+spec:
+  replicas: {{ .Values.blazor.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: blazor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: blazor
+    spec:
+      containers:
+        - name: blazor
+          image: "{{ .Values.blazor.image.repository }}:{{ .Values.blazor.image.tag }}"
+          imagePullPolicy: {{ .Values.blazor.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.blazor.containerPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "mini-shop.fullname" . }}-blazor
+          readinessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.blazor.containerPort }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.blazor.containerPort }}
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5

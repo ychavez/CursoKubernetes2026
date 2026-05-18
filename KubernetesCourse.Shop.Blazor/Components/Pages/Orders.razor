@@ -1,0 +1,103 @@
+@page "/orders"
+@rendermode InteractiveServer
+@inject ShopApiClient ApiClient
+
+<PageTitle>Ordenes</PageTitle>
+
+<section class="shop-page">
+    <div class="page-heading">
+        <div>
+            <h1>Ordenes</h1>
+            <p>Ordenes creadas en la API.</p>
+        </div>
+        <button class="btn btn-outline-secondary" type="button" @onclick="LoadOrdersAsync" disabled="@isLoading">
+            Actualizar
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (isLoading)
+    {
+        <p>Cargando ordenes...</p>
+    }
+    else if (orders.Count == 0)
+    {
+        <section class="panel">
+            <p>No hay ordenes registradas.</p>
+        </section>
+    }
+    else
+    {
+        <div class="orders-list">
+            @foreach (var order in orders)
+            {
+                <section class="panel order-summary">
+                    <header>
+                        <div>
+                            <h2>@order.CustomerName</h2>
+                            <span>@order.CreatedAt.ToLocalTime().ToString("g")</span>
+                        </div>
+                        <strong>@order.Total.ToString("C2")</strong>
+                    </header>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Cantidad</th>
+                                    <th>Precio</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in order.Items)
+                                {
+                                    <tr>
+                                        <td>@item.ProductName</td>
+                                        <td>@item.Quantity</td>
+                                        <td>@item.UnitPrice.ToString("C2")</td>
+                                        <td>@item.Subtotal.ToString("C2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<OrderModel> orders = [];
+    private string? errorMessage;
+    private bool isLoading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOrdersAsync();
+    }
+
+    private async Task LoadOrdersAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            orders = (await ApiClient.GetOrdersAsync()).ToList();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudieron cargar ordenes: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

@@ -1,0 +1,44 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "mini-shop.fullname" . }}-ingress
+  labels:
+    {{- include "mini-shop.labels" . | nindent 4 }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "mini-shop.fullname" . }}-api
+                port:
+                  number: {{ .Values.api.service.port }}
+          - path: /health
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "mini-shop.fullname" . }}-api
+                port:
+                  number: {{ .Values.api.service.port }}
+          - path: /swagger
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "mini-shop.fullname" . }}-api
+                port:
+                  number: {{ .Values.api.service.port }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "mini-shop.fullname" . }}-blazor
+                port:
+                  number: {{ .Values.blazor.service.port }}
+{{- end }}

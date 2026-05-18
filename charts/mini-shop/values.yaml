@@ -1,0 +1,42 @@
+nameOverride: ""
+fullnameOverride: ""
+
+sqlserver:
+  image:
+    repository: mcr.microsoft.com/mssql/server
+    tag: "2022-latest"
+    pullPolicy: IfNotPresent
+  password: "Your_password123"
+  database: "KubernetesCourseShop"
+  pid: "Developer"
+  service:
+    port: 1433
+  persistence:
+    size: 1Gi
+
+api:
+  image:
+    repository: kubernetescourse-shop-api
+    tag: "local"
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  environment: "Production"
+  containerPort: 8080
+  service:
+    port: 80
+
+blazor:
+  image:
+    repository: kubernetescourse-shop-blazor
+    tag: "local"
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  environment: "Production"
+  containerPort: 8080
+  service:
+    port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: shop.local

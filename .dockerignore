@@ -1,0 +1,9 @@
+**/bin
+**/obj
+.git
+.vs
+.vscode
+charts
+k8s
+README.md
+docker-compose.yml

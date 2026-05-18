@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blazor
+  namespace: mini-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blazor
+  template:
+    metadata:
+      labels:
+        app: blazor
+    spec:
+      containers:
+        - name: blazor
+          image: kubernetescourse-shop-blazor:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: blazor-config
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5

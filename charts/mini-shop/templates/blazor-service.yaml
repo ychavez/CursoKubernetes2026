@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mini-shop.fullname" . }}-blazor
+  labels:
+    {{- include "mini-shop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: blazor
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: blazor
+  ports:
+    - name: http
+      port: {{ .Values.blazor.service.port }}
+      targetPort: {{ .Values.blazor.containerPort }}

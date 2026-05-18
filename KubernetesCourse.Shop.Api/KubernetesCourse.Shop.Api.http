@@ -1,0 +1,28 @@
+@KubernetesCourse.Shop.Api_HostAddress = http://localhost:5000
+
+GET {{KubernetesCourse.Shop.Api_HostAddress}}/api/products
+Accept: application/json
+
+###
+
+GET {{KubernetesCourse.Shop.Api_HostAddress}}/api/orders
+Accept: application/json
+
+###
+
+POST {{KubernetesCourse.Shop.Api_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "customerName": "Yael",
+  "items": [
+    {
+      "productId": "11111111-1111-1111-1111-111111111111",
+      "quantity": 2
+    }
+  ]
+}
+
+###
+
+GET {{KubernetesCourse.Shop.Api_HostAddress}}/health
